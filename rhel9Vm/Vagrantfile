@@ -1,0 +1,45 @@
+project_vm_folder = File.expand_path("baseImage", __dir__)
+
+# Set VirtualBox default VM storage location
+system("VBoxManage", "setproperty", "machinefolder", project_vm_folder)
+
+
+Vagrant.configure("2") do |config|
+
+  config.vm.box = "almalinux/9"
+  config.vm.box_server_url = "https://vagrant.almalinux.org"
+  config.vm.box_architecture = "arm64"
+
+  config.vm.hostname = "almalinux9"
+
+  # Jenkins / Application port
+  config.vm.network "forwarded_port",
+    guest: 8080,
+    host: 8080
+
+  # SSH port
+  config.vm.network "forwarded_port",
+    guest: 22,
+    host: 2222
+
+  config.vm.network "forwarded_port", guest: 8081, host: 8081
+  config.vm.network "forwarded_port", guest: 8082, host: 8082
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "rhel9"
+    vb.memory = 4096
+    vb.cpus = 2
+  end
+
+  # Default shared folder
+  config.vm.synced_folder ".", "/vagrant"
+
+  # Remove baseImage folder after vagrant destroy
+  config.trigger.after :destroy do |trigger|
+    trigger.name = "Remove BaseImage Folder"
+
+    trigger.run = {
+      inline: "rm -rf #{project_vm_folder}"
+    }
+  end
+end

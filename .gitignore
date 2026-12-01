@@ -1,0 +1,4 @@
+# Ignore RHEL 9 base image folder
+rhel9Vm/baseImage/
+
+**/.DS_Store

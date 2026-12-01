@@ -10,4 +10,3 @@ RUN dnf install -y epel-release \
 WORKDIR /ansible
 
 CMD ["sleep", "infinity"]
-

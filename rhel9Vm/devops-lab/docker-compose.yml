@@ -1,3 +1,4 @@
+
 services:
   jenkins:
     image: jenkins/jenkins:lts-jdk17
@@ -10,7 +11,7 @@ services:
       - devops-net
     restart: unless-stopped
     mem_limit: 2048m
-    cpus: 1.2
+    cpus: 1.0
 
   ansible:
     build:
@@ -20,12 +21,12 @@ services:
     container_name: ansible-controller
     command: sleep infinity
     volumes:
-      - ./ansible:/ansible
+      - /vagrant/devops-lab/ansible:/ansible
     networks:
       - devops-net
     restart: unless-stopped
-    mem_limit: 384m
-    cpus: 0.3
+    mem_limit: 512m
+    cpus: 0.4
 
   target1:
     build:
@@ -35,12 +36,12 @@ services:
     container_name: target-node1
     ports:
       - "8081:80"
-#    command: sleep infinity
-    networks: 
+    # command: sleep infinity
+    networks:
       - devops-net
     restart: unless-stopped
-    mem_limit: 256m
-    cpus: 0.25
+    mem_limit: 384m
+    cpus: 0.3
 
   target2:
     build:
@@ -50,17 +51,17 @@ services:
     container_name: target-node2
     ports:
       - "8082:80"
-#    command: sleep infinity
+    # command: sleep infinity
     networks:
       - devops-net
     restart: unless-stopped
-    mem_limit: 256m
-    cpus: 0.25
+    mem_limit: 384m
+    cpus: 0.3
 
 networks:
-    devops-net:
-      name: devops-net
-      driver: bridge
+  devops-net:
+    name: devops-net
+    driver: bridge
 
 volumes:
-    jenkins_home:
+  jenkins_home:
