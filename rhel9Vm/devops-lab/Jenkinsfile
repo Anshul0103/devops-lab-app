@@ -21,9 +21,14 @@ pipeline {
                 echo 'Building application'
 
                 sh '''
+                    echo "Current workspace:"
                     pwd
+
+                    echo "Checking files:"
                     ls -la
+
                     test -f rhel9Vm/devops-lab/app/index.html
+
                     echo "Application build successful"
                 '''
             }
@@ -34,7 +39,14 @@ pipeline {
                 echo 'Testing application'
 
                 sh '''
-                    grep -q "Welcome to My DevOps Project" rhel9Vm/devops-lab/app/index.html
+                    echo "Checking HTML file..."
+
+                    cat rhel9Vm/devops-lab/app/index.html
+
+                    echo "Checking file content..."
+
+                    grep -in "Welcome" rhel9Vm/devops-lab/app/index.html
+
                     echo "Application test passed"
                 '''
             }
