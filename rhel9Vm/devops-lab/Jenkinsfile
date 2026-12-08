@@ -11,8 +11,8 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                echo 'Checking out GitHub repository'
                 checkout scm
+                echo 'GitHub checkout successful'
             }
         }
 
@@ -24,8 +24,8 @@ pipeline {
                     echo "Current workspace:"
                     pwd
 
-                    echo "Checking files:"
-                    ls -la
+                    echo "Checking application files:"
+                    ls -la rhel9Vm/devops-lab/app/
 
                     test -f rhel9Vm/devops-lab/app/index.html
 
@@ -43,29 +43,47 @@ pipeline {
 
                     cat rhel9Vm/devops-lab/app/index.html
 
-                    echo "Checking file content..."
+                    echo "Checking application content..."
 
-                    grep -in "Welcome" rhel9Vm/devops-lab/app/index.html
+                    grep -qi "Welcome" rhel9Vm/devops-lab/app/index.html
 
                     echo "Application test passed"
                 '''
             }
         }
 
-        stage('Deployment Preparation') {
+        stage('Deploy to Ansible') {
             steps {
-                echo 'Application is ready for Ansible deployment'
+
+                echo 'Deploying application to Ansible controller'
+
+                sshagent(credentials: ['jenkins-to-ansible']) {
+
+                    sh '''
+                        scp -o BatchMode=yes \
+                            rhel9Vm/devops-lab/app/index.html \
+                            deploy@ansible-controller:/tmp/devops-lab-index.html
+
+                        echo "Application copied to Ansible controller"
+
+                        ssh -o BatchMode=yes \
+                            deploy@ansible-controller \
+                            "sudo /usr/bin/ansible-playbook \
+                            -i /ansible/inventory.ini \
+                            /ansible/deploy.yml"
+                    '''
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'CI Pipeline completed successfully!'
+            echo 'CI/CD Pipeline completed successfully!'
         }
 
         failure {
-            echo 'CI Pipeline failed!'
+            echo 'CI/CD Pipeline failed!'
         }
     }
 }
