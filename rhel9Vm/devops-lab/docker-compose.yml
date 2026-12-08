@@ -1,4 +1,3 @@
-
 services:
   jenkins:
     image: jenkins/jenkins:lts-jdk17
@@ -19,9 +18,9 @@ services:
       dockerfile: controller/Dockerfile
     image: devops-ansible-controller:9
     container_name: ansible-controller
-    command: sleep infinity
+    command: ["/usr/sbin/sshd", "-D", "-e"]
     volumes:
-      - /vagrant/devops-lab/ansible:/ansible
+      - ./ansible:/ansible
     networks:
       - devops-net
     restart: unless-stopped
@@ -36,7 +35,6 @@ services:
     container_name: target-node1
     ports:
       - "8081:80"
-    # command: sleep infinity
     networks:
       - devops-net
     restart: unless-stopped
@@ -51,7 +49,6 @@ services:
     container_name: target-node2
     ports:
       - "8082:80"
-    # command: sleep infinity
     networks:
       - devops-net
     restart: unless-stopped
