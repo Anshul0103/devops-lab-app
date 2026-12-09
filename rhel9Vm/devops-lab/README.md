@@ -1,11 +1,11 @@
-🚀 End-to-End CI/CD Automation using Jenkins, Ansible, Docker & GitHub
+🚀 End-to-End CI/CD Automation Using Jenkins, Ansible, Docker & GitHub
 1. Project Overview
 
-This project demonstrates an end-to-end CI/CD pipeline using Jenkins, Ansible, Docker, and GitHub on an AlmaLinux 9 virtual machine.
+This project demonstrates an end-to-end CI/CD pipeline implemented using Jenkins, Ansible, Docker, Docker Compose, and GitHub on an AlmaLinux 9 virtual machine.
 
 The objective is to automate application deployment whenever a developer pushes new code to a GitHub repository.
 
-Jenkins periodically checks GitHub for new commits using Poll SCM. When a new commit is detected, Jenkins executes the pipeline, checks out the latest application code, performs basic validation, and triggers Ansible deployment.
+Jenkins periodically checks GitHub for new commits using Poll SCM. When a new commit is detected, Jenkins checks out the latest application code, performs basic build and validation stages, and triggers Ansible deployment.
 
 Ansible connects to two managed nodes through SSH and deploys the application using Nginx.
 
@@ -52,7 +52,7 @@ Checks out the latest application code.
 Executes the Jenkinsfile.
 Performs build and test stages.
 Transfers the application to the Ansible Controller.
-Triggers the Ansible deployment.
+Triggers Ansible deployment.
 Layer 3: Ansible Controller Layer
 
 Ansible Controller Container
@@ -74,68 +74,71 @@ Run Nginx.
 Host the deployed application.
 Complete Architecture
 text
-                 DEVELOPER
-                     |
-                     |
-              Push New Code
-                     |
-                     v
-              +--------------+
-              |    GitHub    |
-              | Source Code  |
-              |  Jenkinsfile |
-              +--------------+
-                     |
-                     |
-              HTTPS (443)
-                Poll SCM
-                     |
-                     v
-          +----------------------+
-          |   Jenkins Container  |
-          |                      |
-          |  Pipeline Execution  |
-          |  Checkout            |
-          |  Build                |
-          |  Test                 |
-          |  Deploy               |
-          +----------------------+
-                     |
-                     |
+                    DEVELOPER
+                        |
+                        |
+                  Push New Code
+                        |
+                        v
+                 +--------------+
+                 |    GitHub    |
+                 |              |
+                 | Source Code  |
+                 | Jenkinsfile  |
+                 +--------------+
+                        |
+                        |
+                  HTTPS (443)
+                    Poll SCM
+                        |
+                        v
+           +--------------------------+
+           |    Jenkins Container    |
+           |                          |
+           |  Pipeline Execution     |
+           |  Checkout               |
+           |  Build                  |
+           |  Test                   |
+           |  Deploy                 |
+           +--------------------------+
+                        |
+                        |
+                     SSH (22)
+                Jenkins SSH Key
+                        |
+                        v
+           +--------------------------+
+           |    Ansible Controller   |
+           |                          |
+           |  Ansible Core           |
+           |  Inventory               |
+           |  Playbooks               |
+           |  SSH Server              |
+           +--------------------------+
+                        |
                   SSH (22)
-             Jenkins SSH Key
-                     |
-                     v
-          +----------------------+
-          | Ansible Controller   |
-          |                      |
-          | Ansible Core         |
-          | Inventory            |
-          | Playbooks             |
-          +----------------------+
-                     |
-              SSH (22) / SSH Key
-                     |
-             +-------+-------+
-             |               |
-             v               v
-       +-----------+   +-----------+
-       | Target 1  |   | Target 2  |
-       |           |   |           |
-       | Nginx     |   | Nginx     |
-       | Website   |   | Website   |
-       +-----------+   +-----------+
-             |               |
-             v               v
-        Port 8081       Port 8082
-             |               |
-             +-------+-------+
-                     |
-                     v
-              AlmaLinux VM
-                     |
-                     v
-              Windows Browser
+                Ansible SSH Key
+                        |
+               +--------+--------+
+               |                 |
+               v                 v
+        +-------------+   +-------------+
+        |  Target 1   |   |  Target 2   |
+        |             |   |             |
+        |  Nginx      |   |  Nginx      |
+        |  Website    |   |  Website    |
+        +-------------+   +-------------+
+               |                 |
+               v                 v
+           Port 8081         Port 8082
+               |                 |
+               +--------+--------+
+                        |
+                        v
+                  AlmaLinux VM
+                        |
+                        v
+                 Windows Browser
 
 Communication Architecture
 Source	Destination	Protocol	Purpose
@@ -157,7 +160,7 @@ Poll SCM
 
 Jenkins periodically checks the GitHub repository for new commits.
 
-Example Jenkinsfile configuration:
+Jenkinsfile configuration:
 
 groovy
 triggers {
@@ -194,7 +197,7 @@ bash
 docker network create devops-net
 
 
-This network allows the containers to communicate using Docker DNS names.
+This network allows containers to communicate using Docker DNS names.
 
 Our containers:
 
@@ -248,7 +251,7 @@ docker-compose.yml
 
 The services share the Docker network devops-net.
 
-The important configuration requirements are:
+Important configuration requirements:
 
 Jenkins dashboard exposed on port 8080.
 Target Node 1 application exposed on port 8081.
@@ -257,7 +260,7 @@ Ansible Controller and target nodes communicate internally.
 Ansible project directory mounted correctly.
 Persistent Jenkins data volume.
 
-After creating the Docker Compose file, start the containers.
+Start the containers:
 
 bash
 docker compose up -d
@@ -325,7 +328,7 @@ chmod 644 ansible/ssh/id_ed25519.pub
 chmod 644 ansible/ssh/authorized_keys
 
 
-The private key must never be committed to GitHub.
+Security: The private key must never be committed to GitHub.
 
 9. Target Node Docker Image
 
@@ -344,7 +347,7 @@ Start SSH automatically.
 
 Both managed nodes use the same image.
 
-Important: The target containers must run sshd in the foreground or through a correctly configured startup command.
+Important: The target containers must run sshd through a correctly configured startup command.
 
 Do not override the SSH startup command with:
 
@@ -366,7 +369,7 @@ OpenSSH server (needed later for Jenkins connectivity)
 Python 3
 sudo
 
-The controller will contain:
+The controller contains:
 
 text
 Ansible Controller
@@ -457,7 +460,7 @@ ansible_python_interpreter=/usr/bin/python3
 ansible_ssh_private_key_file=/ansible/ssh/id_ed25519
 
 
-Test connectivity:
+Test connectivity from inside the controller:
 
 bash
 ansible all \
@@ -498,9 +501,7 @@ Deploy application	Copies HTML application
 Start Nginx	Starts the web server
 Verify website	Checks HTTP response
 Display result	Confirms deployment
-
-Example playbook structure:
-
+Example Playbook
 yaml
 ---
 - name: Deploy Nginx Application
@@ -549,6 +550,9 @@ Note: These containers do not use systemd. Therefore, Nginx is started directly 
 The PID check prevents unnecessary restarts and removes stale PID files when Nginx is not running.
 
 Execute Playbook
+
+Enter the controller:
+
 bash
 docker exec -it ansible-controller bash
 
@@ -560,18 +564,14 @@ ansible-playbook \
 -i /ansible/inventory.ini \
 /ansible/deploy.yml
 
-
-Verify Nginx:
-
+Verify Nginx
 bash
 ansible webservers \
 -i /ansible/inventory.ini \
 -m command \
 -a "nginx -v"
 
-
-Verify hostnames:
-
+Verify Hostnames
 bash
 ansible webservers \
 -i /ansible/inventory.ini \
@@ -646,7 +646,9 @@ http://localhost:8080
 
 Navigate to:
 
+text
 Manage Jenkins → Plugins
+
 
 Install and verify the following plugins:
 
@@ -740,9 +742,7 @@ Install Jenkins public key in authorized_keys.
 Configure SSH permissions.
 Generate SSH host keys.
 Configure restricted passwordless sudo for Ansible playbook execution.
-
-Example Dockerfile configuration:
-
+Example Dockerfile Configuration
 dockerfile
 FROM almalinux:9
 
@@ -1081,7 +1081,7 @@ docker logs target-node1
 docker exec target-node1 ss -tlnp
 
 
-Root cause:
+Root Cause:
 
 The target containers were not running the SSH server.
 
@@ -1114,7 +1114,7 @@ text
 Connection refused
 
 
-Root cause:
+Root Cause:
 
 Docker Compose contained:
 
@@ -1173,7 +1173,7 @@ Problem:
 
 Ansible could not find the inventory or playbook files.
 
-Root cause:
+Root Cause:
 
 The Docker Compose volume mapping was incorrect.
 
@@ -1201,7 +1201,7 @@ Problem:
 
 The Nginx application was not accessible.
 
-Root cause:
+Root Cause:
 
 Nginx was not running inside the target containers. Stale PID files could also prevent startup.
 
@@ -1237,7 +1237,6 @@ The website was not accessible through:
 
 text
 http://localhost:8081
-
 http://localhost:8082
 
 
@@ -1251,7 +1250,7 @@ curl http://localhost:8081
 curl http://localhost:8082
 
 
-Root cause:
+Root Cause:
 
 Vagrant port forwarding was not configured correctly.
 
@@ -1281,7 +1280,7 @@ Investigation:
 Verified:
 
 Public and private key fingerprints.
-Authorized_keys file.
+authorized_keys file.
 SSH directory permissions.
 SSH server status.
 SSH port 22.
@@ -1292,16 +1291,14 @@ Commands:
 bash
 ssh-keygen -lf jenkins/ssh/jenkins_to_ansible.pub
 
-bash
 docker exec ansible-controller \
 cat /home/deploy/.ssh/authorized_keys
 
-bash
 docker exec ansible-controller \
 sshd -T | grep allowusers
 
 
-Root cause:
+Root Cause:
 
 The SSH configuration contained:
 
@@ -1360,7 +1357,7 @@ Problem:
 
 Jenkins could not verify the Ansible Controller's SSH identity.
 
-Root cause:
+Root Cause:
 
 The Ansible Controller's host key was missing from Jenkins' known_hosts.
 
@@ -1402,7 +1399,7 @@ text
 Host key verification failed.
 
 
-Root cause:
+Root Cause:
 
 The target nodes' SSH host keys were missing from the Ansible Controller's known_hosts.
 
@@ -1667,8 +1664,9 @@ Ansible configuration management.
 Automated deployment to multiple managed nodes.
 Nginx web server configuration.
 Troubleshooting of Docker networking, SSH authentication, host-key verification, and application accessibility.
+Final Result
 
-Final Result: When a developer pushes a new application version to GitHub, Jenkins detects the change and automatically deploys the updated application to both Nginx-managed nodes through Ansible.
+When a developer pushes a new application version to GitHub, Jenkins detects the change and automatically deploys the updated application to both Nginx-managed nodes through Ansible.
 
 Author's Note
 
