@@ -35,6 +35,7 @@ services:
     container_name: target-node1
     ports:
       - "8081:80"
+    # command: sleep infinity
     networks:
       - devops-net
     restart: unless-stopped
@@ -49,6 +50,7 @@ services:
     container_name: target-node2
     ports:
       - "8082:80"
+    # command: sleep infinity
     networks:
       - devops-net
     restart: unless-stopped

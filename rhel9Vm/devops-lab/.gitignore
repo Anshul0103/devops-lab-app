@@ -1,0 +1,21 @@
+# SSH private keys
+*.pem
+id_rsa
+id_ed25519
+jenkins_to_ansible
+
+# SSH runtime files
+known_hosts
+authorized_keys
+
+# Environment secrets
+.env
+.env.*
+
+# Temporary files
+*.log
+*.tmp
+
+rhel9Vm/baseImage/
+
+**/.DS_Store
